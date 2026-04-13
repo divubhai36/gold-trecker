@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gold Investment Tracker</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet" />
+    <style>
+        /* ---------- GLOBAL ---------- */
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family:"Poppins",sans-serif;
+            background:radial-gradient(circle at top,#141e30,#243b55);
+            color:#eaeaea;
+            min-height:100vh;
+            overflow-x:hidden;
+            display:flex;
+            flex-direction:column;
+        }
+        h1,h2,h3{font-weight:600;}
+        .container{max-width:1200px;margin:30px auto;padding:20px;flex:1;}
+
+        /* ---------- HEADER ---------- */
+        .header{text-align:center;margin-bottom:40px;}
+        .header h1{font-size:2.5rem;color:#fff;letter-spacing:1px;}
+        .header p{font-size:1rem;color:#b0b3b8;}
+
+        /* ---------- GRID LAYOUT ---------- */
+        .main-content{display:grid;grid-template-columns:1fr 400px;gap:30px;}
+        @media (max-width:900px){.main-content{grid-template-columns:1fr;}}
+
+        /* ---------- GLASS CARD ---------- */
+        .card{
+            background:rgba(255,255,255,0.05);
+            border:1px solid rgba(255,255,255,0.15);
+            border-radius:16px;
+            padding:25px;
+            box-shadow:0 8px 25px rgba(0,0,0,0.4);
+            backdrop-filter:blur(10px);
+            transition:transform .2s ease;
+        }
+        .card:hover{transform:translateY(-3px);}
+
+        /* ---------- INPUT ---------- */
+        .input-group{margin-bottom:15px;position:relative;}
+        .input-group input{
+            width:100%;padding:12px 45px 12px 15px;
+            border:none;border-radius:12px;font-size:15px;
+            background:rgba(255,255,255,0.1);color:#fff;outline:none;
+            transition:all .3s;
+        }
+        .input-group input:focus{
+            background:rgba(255,255,255,0.2);
+            box-shadow:0 0 0 2px #ffd700;
+        }
+        .input-group i{
+            position:absolute;right:15px;top:50%;transform:translateY(-50%);
+            color:#ffd700;
+        }
+
+        /* ---------- BUTTONS ---------- */
+        .btn{
+            flex:1;border:none;border-radius:10px;font-weight:600;
+            font-size:15px;padding:12px 18px;cursor:pointer;
+            transition:all .3s;text-transform:uppercase;
+        }
+        .btn-primary{background:linear-gradient(135deg,#28a745,#1e7e34);color:#fff;}
+        .btn-primary:hover{box-shadow:0 0 15px #28a745;transform:translateY(-2px);}
+        .btn-danger{background:linear-gradient(135deg,#ff416c,#ff4b2b);color:#fff;}
+        .btn-danger:hover{box-shadow:0 0 15px rgba(255,75,43,.8);transform:translateY(-2px);}
+        .btn-warning{background:linear-gradient(135deg,#dc3545,#c82333);color:#fff;}
+        .btn-warning:hover{box-shadow:0 0 15px #dc3545;transform:translateY(-2px);}
+
+        /* ---------- TRANSACTION ITEM ---------- */
+        .transaction-item{
+            display:flex;justify-content:space-between;align-items:center;
+            background:rgba(255,255,255,0.08);
+            border-left:4px solid #ffd700;
+            border-radius:12px;padding:15px;margin-bottom:10px;
+            transition:all .3s ease;
+        }
+        .transaction-item:hover{background:rgba(255,255,255,0.15);}
+        .transaction-item.purchase{border-left-color:#00ff99;}
+        .transaction-item.sell{border-left-color:#ff4b2b;}
+        .transaction-amount{font-size:1.1rem;font-weight:600;color:#ffd700;}
+        .transaction-meta{text-align:right;}
+        .delete-btn{background:none;border:none;color:#ff6b6b;font-size:1.2rem;cursor:pointer;transition:.2s;}
+        .delete-btn:hover{color:#ff1e56;transform:scale(1.2);}
+
+        /* ---------- SUMMARY ---------- */
+        .summary-section{margin-top:40px;}
+        .summary-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;}
+        .summary-card{
+            background:rgba(255,255,255,0.08);border-radius:15px;
+            padding:20px;text-align:center;transition:all .3s;
+        }
+        .summary-card:hover{background:rgba(255,255,255,0.15);}
+        .summary-card h3{font-size:1rem;color:#ccc;}
+        .summary-card .amount{font-size:1.8rem;font-weight:bold;color:#fff;}
+
+        .summary-card #totalInvestment{color:#00ff99;}
+        .summary-card #totalGrams{color:#ffd700;}
+        .summary-card .amount.profit{color:#00ff99;}
+        .summary-card .amount.loss{color:#ff4b2b;}
+
+        /* ---------- PROFIT SECTION ---------- */
+        .profit-item{display:flex;justify-content:space-between;padding:8px 0;
+            border-bottom:1px solid rgba(255,255,255,0.1);}
+        .profit{color:#00ff99;}
+        .loss{color:#ff4b2b;}
+        .no-transactions{text-align:center;color:#999;font-style:italic;padding:20px;}
+
+        /* ---------- FOOTER ---------- */
+        footer{
+            text-align:center;padding:15px 0;font-size:0.9rem;color:#aaa;
+            border-top:1px solid rgba(255,255,255,0.1);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fa-solid fa-coins" style="color: gold;"></i> Gold Tracker</h1>
+            <p style="margin-top: 10px;">Track your gold purchases and monitor profits in style</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Left -->
+            <div class="card">
+                <h3 style="margin-bottom:10px;">Live Gold Price</h3>
+                <div class="input-group">
+                    <input type="number" id="livePrice" placeholder="Current Price per 10gm (₹)" min="0" />
+                    <i class="fa-solid fa-chart-line"></i>
+                </div>
+
+                <div id="profitBreakdown" style="display:none; margin-top:15px;">
+                    <h3 style="margin-top:30px; margin-bottom:20px;">Current Investment</h3>
+                    <div id="profitDetails" style="margin-top:10px;"></div>
+                </div>
+            </div>
+
+            <!-- Right -->
+            <div class="card">
+                <h3>Add Transaction</h3>
+                <div class="input-group" style="margin-top:15px;">
+                    <input type="number" id="transactionQty" placeholder="Quantity (grams)" min="0.01" step="0.01" />
+                    <i class="fa-solid fa-coins"></i>
+                </div>
+                <div style="display:flex;gap:10px;">
+                    <button class="btn btn-primary" onclick="addPurchase()">Purchase</button>
+                    <button class="btn btn-danger" onclick="sellGold()">Sell</button>
+                </div>
+                
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-top:30px;">
+                    <h3 style="margin: 0;">Transaction History</h3>
+                    <button onclick="clearAllPurchases()" style="background:none;border:none;padding:4px 8px;margin-left:10px;">
+                        <i class="fa-solid fa-trash" style="font-size:1.2rem;color:#ff4b2b;"></i>
+                    </button>
+                </div>
+                <div id="transactionsContainer" style="margin-top:20px;"></div>
+            </div>
+        </div>
+
+        <div class="summary-section">
+            <h2 style="text-align:center; margin-bottom:20px;">Investment Summary</h2>
+            <div class="summary-cards">
+                <div class="summary-card"><h3>Total P/L</h3><div class="amount" id="totalPL">₹0</div></div>
+                <div class="summary-card"><h3>Total Investment</h3><div class="amount" id="totalInvestment">₹0</div></div>
+                <div class="summary-card"><h3>Current Value</h3><div class="amount" id="currentValue">₹0</div></div>
+                <div class="summary-card"><h3>Break-even (per 10gm)</h3><div class="amount" id="breakEvenPrice">₹0</div></div>
+                <div class="summary-card"><h3>Withdraw P/L</h3><div class="amount" id="realisedPL">₹0</div></div>
+                <div class="summary-card"><h3>Unwithdraw P/L</h3><div class="amount" id="unrealisedPL">₹0</div></div>
+                <div class="summary-card"><h3>Total Gold (Remaining)</h3><div class="amount" id="totalGrams">0g</div></div>
+            </div>
+        </div>
+    </div>
+
+    <footer>Developed by Divyesh Rupareliya</footer>
+
+    <script>
+        // ---------- DATA ----------
+        let purchases = JSON.parse(localStorage.getItem("goldPurchases")) || [];
+        let sales     = JSON.parse(localStorage.getItem("goldSales"))      || [];
+        let livePrice = parseFloat(localStorage.getItem("liveGoldPrice")) || 0;
+
+        // ---------- ELEMENTS ----------
+        const transactionQtyInput   = document.getElementById("transactionQty");
+        const livePriceInput        = document.getElementById("livePrice");
+        const transactionsContainer = document.getElementById("transactionsContainer");
+        const totalInvestmentEl     = document.getElementById("totalInvestment");
+        const totalGramsEl          = document.getElementById("totalGrams");
+        const realisedPLEl          = document.getElementById("realisedPL");
+        const unrealisedPLEl        = document.getElementById("unrealisedPL");
+        const totalPLEl             = document.getElementById("totalPL");
+        const currentValueEl        = document.getElementById("currentValue");
+        const breakEvenPriceEl      = document.getElementById("breakEvenPrice");
+        const profitBreakdown       = document.getElementById("profitBreakdown");
+        const profitDetails         = document.getElementById("profitDetails");
+
+        // ---------- INITIAL LOAD ----------
+        document.addEventListener("DOMContentLoaded", () => {
+            if (livePrice) livePriceInput.value = livePrice;
+            displayTransactions();
+            calculateSummary();
+            calculateProfits();
+        });
+
+        // ---------- PURCHASE ----------
+        function addPurchase() {
+            const qty = parseFloat(transactionQtyInput.value);
+            const price = parseFloat(livePriceInput.value);
+            if (!price || price <= 0) return alert("Enter live gold price first");
+            if (!qty   || qty   <= 0) return alert("Enter quantity (grams)");
+            const p = { id: Date.now(), price, grams: qty, date: new Date().toLocaleDateString(), type: 'purchase' };
+            purchases.unshift(p);
+            localStorage.setItem("goldPurchases", JSON.stringify(purchases));
+            transactionQtyInput.value = "";
+            displayTransactions();
+            calculateSummary();
+            calculateProfits();
+        }
+
+        function deletePurchase(id) {
+            if (!confirm("Delete this purchase?")) return;
+            purchases = purchases.filter(p => p.id !== id);
+            localStorage.setItem("goldPurchases", JSON.stringify(purchases));
+            displayTransactions();
+            calculateSummary();
+            calculateProfits();
+        }
+
+        // ---------- SELL ----------
+        function sellGold() {
+            const qty = parseFloat(transactionQtyInput.value);
+            const price = parseFloat(livePriceInput.value);
+            if (!price || price <= 0) return alert("Enter live price first");
+            if (!qty || qty <= 0) return alert("Enter quantity to sell");
+            const totalHeld = purchases.reduce((a,b)=>a+b.grams,0) - sales.reduce((a,b)=>a+b.grams,0);
+            if (qty > totalHeld) return alert(`You only have ${totalHeld.toFixed(2)}g available`);
+
+            const s = {
+                id: Date.now(),
+                grams: qty,
+                pricePer10gm: price,
+                date: new Date().toLocaleDateString(),
+                type: 'sell'
+            };
+            sales.unshift(s);
+            localStorage.setItem("goldSales", JSON.stringify(sales));
+            transactionQtyInput.value = "";
+            displayTransactions();
+            calculateSummary();
+            calculateProfits();
+        }
+
+        function deleteSale(id) {
+            if (!confirm("Delete this sale?")) return;
+            sales = sales.filter(s => s.id !== id);
+            localStorage.setItem("goldSales", JSON.stringify(sales));
+            displayTransactions();
+            calculateSummary();
+            calculateProfits();
+        }
+
+        // ---------- DISPLAY ALL TRANSACTIONS ----------
+        function displayTransactions() {
+            const allTransactions = [
+                ...purchases.map(p => ({...p, type: 'purchase'})),
+                ...sales.map(s => ({...s, type: 'sell', price: s.pricePer10gm}))
+            ].sort((a, b) => b.id - a.id); // newest first
+
+            if (!allTransactions.length) {
+                transactionsContainer.innerHTML = '<div class="no-transactions">No transactions yet.</div>';
+                return;
+            }
+
+            transactionsContainer.innerHTML = allTransactions.map(t => `
+                <div class="transaction-item ${t.type}">
+                    <div>
+                        <div class="transaction-amount">₹${t.price}</div>
+                        <small>${t.grams}g • ${t.date}</small>
+                    </div>
+                    <div class="transaction-meta">
+                        <button class="delete-btn" onclick="${t.type === 'purchase' ? `deletePurchase(${t.id})` : `deleteSale(${t.id})`}">X</button>
+                    </div>
+                </div>`).join("");
+        }
+
+        // ---------- FIFO HELPERS ----------
+        function getRemainingLots() {
+            const remaining = [];
+            let soldSoFar = 0;
+            const totalSold = sales.reduce((a,b)=>a+b.grams,0);
+
+            for (const pur of purchases) {  // ← FIXED: Removed extra parenthesis
+                const available = pur.grams;
+                const taken = Math.min(available, Math.max(0, totalSold - soldSoFar));
+                const left = available - taken;
+                if (left > 0) remaining.push({price: pur.price, grams: left});
+                soldSoFar += taken;
+            }
+            return remaining;
+        }
+
+        // ---------- CALCULATIONS ----------
+        function calculateSummary() {
+            const totalInvestAll = purchases.reduce((a,b)=>a + b.price * (b.grams/10), 0);
+            const totalGrams  = purchases.reduce((a,b)=>a + b.grams, 0);
+
+            const soldGrams   = sales.reduce((a,b)=>a + b.grams, 0);
+            const remainingGrams = totalGrams - soldGrams;
+
+            // ---- Realised P/L (FIFO) ----
+            let realisedProfit = 0;
+            let soldSoFar = 0;
+            for (const sale of sales) {
+                let gramsLeft = sale.grams;
+                let cost = 0;
+                for (const pur of purchases) {
+                    if (gramsLeft <= 0) break;
+                    const alreadySold = pur.soldTmp || 0;
+                    const available = pur.grams - alreadySold;
+                    if (available <= 0) continue;
+                    const take = Math.min(available, gramsLeft);
+                    cost += take * (pur.price / 10);
+                    gramsLeft -= take;
+                    pur.soldTmp = (pur.soldTmp || 0) + take;
+                }
+                const revenue = sale.grams * (sale.pricePer10gm / 10);
+                realisedProfit += revenue - cost;
+                soldSoFar += sale.grams;
+            }
+            purchases.forEach(p => delete p.soldTmp);
+
+            // ---- Cost of remaining gold (FIFO) ----
+            let costOfRemaining = 0;
+            const remainingLots = getRemainingLots();
+            remainingLots.forEach(lot => {
+                costOfRemaining += lot.price * (lot.grams / 10);
+            });
+
+            // ---- Unrealised P/L ----
+            const currentValue = remainingGrams * (livePrice / 10);
+            const unrealisedProfit = currentValue - costOfRemaining;
+
+            // ---- Total P/L ----
+            const totalProfit = realisedProfit + unrealisedProfit;
+
+            // ---- UI Updates ----
+            totalInvestmentEl.textContent = `₹${costOfRemaining.toLocaleString(undefined, {minimumFractionDigits:0, maximumFractionDigits:0})}`;
+            currentValueEl.textContent = `₹${currentValue.toLocaleString(undefined, {minimumFractionDigits:0, maximumFractionDigits:0})}`;
+            currentValueEl.className = currentValue >= costOfRemaining ? "amount profit" : "amount loss";
+
+            const breakEvenPer10gm = remainingGrams > 0 ? (costOfRemaining / remainingGrams) * 10 : 0;
+            breakEvenPriceEl.textContent = `₹${Math.round(breakEvenPer10gm)}`;
+
+            totalGramsEl.textContent = `${remainingGrams.toFixed(2)}g`;
+
+            setPL(realisedPLEl, realisedProfit);
+            setPL(unrealisedPLEl, unrealisedProfit);
+            setPL(totalPLEl, totalProfit);
+        }
+
+        function setPL(el, val) {
+            const abs = Math.abs(val).toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:0});
+            const sign = val >= 0 ? "+" : "-";
+            el.textContent = `${sign}₹${abs}`;
+            el.className = val >= 0 ? "amount profit" : "amount loss";
+        }
+
+        // ---------- PROFIT BREAKDOWN ----------
+        function calculateProfits() {
+            livePrice = parseFloat(livePriceInput.value);
+            if (!livePrice || livePrice <= 0) {
+                profitBreakdown.style.display = "none";
+                return;
+            }
+            localStorage.setItem("liveGoldPrice", livePrice);
+
+            const remainingLots = getRemainingLots();
+            if (!remainingLots.length) {
+                profitBreakdown.style.display = "none";
+                return;
+            }
+
+            let totalInvest = 0;
+            let totalCurrent = 0;
+            const rows = remainingLots.map(lot => {
+                const invest = lot.price * (lot.grams / 10);
+                const current = (livePrice / 10) * lot.grams;
+                const profit = current - invest;
+                const pct = invest ? (profit / invest) * 100 : 0;
+
+                totalInvest += invest;
+                totalCurrent += current;
+
+                return `
+                    <div class="profit-item">
+                        <span>₹${lot.price} × ${lot.grams}g</span>
+                        <span class="${profit>=0?"profit":"loss"}">
+                            ₹${Math.round(profit).toLocaleString()} (${pct.toFixed(1)}%)
+                        </span>
+                    </div>`;
+            }).join("");
+
+            const totalProfit = totalCurrent - totalInvest;
+            const totalPct = totalInvest ? (totalProfit / totalInvest) * 100 : 0;
+
+            profitDetails.innerHTML = rows +
+                `<div class="profit-item">
+                    <strong>Total (remaining)</strong>
+                    <strong class="${totalProfit>=0?"profit":"loss"}">
+                        ₹${Math.round(totalProfit).toLocaleString()} (${totalPct.toFixed(2)}%)
+                    </strong>
+                 </div>`;
+
+            profitBreakdown.style.display = "block";
+        }
+
+        // ---------- CLEAR ALL ----------
+        function clearAllPurchases() {
+            if (!confirm("Clear all purchases and sales?")) return;
+            purchases = []; sales = [];
+            localStorage.removeItem("goldPurchases");
+            localStorage.removeItem("goldSales");
+            localStorage.removeItem("liveGoldPrice");
+            displayTransactions();
+            calculateSummary();
+            calculateProfits();
+            livePriceInput.value = "";
+        }
+
+        // ---------- EVENT LISTENERS ----------
+        livePriceInput.addEventListener("input", () => { 
+            livePrice = parseFloat(livePriceInput.value) || 0;
+            localStorage.setItem("liveGoldPrice", livePrice);
+            calculateProfits(); 
+            calculateSummary(); 
+        });
+    </script>
+</body>
+</html>
